@@ -120,8 +120,11 @@ final class DownloadsCategory {
             }
             if (build.contains(PatchFamily.DM_MEDIA)) {
                 downloads.addPreference(toggle(context, Settings.SAVE_DM_MEDIA, L10n.t("Save chat photos and videos"),
-                        L10n.t("Adds Save to the menu you get by holding a photo or video in a chat. One sent to be "
-                                + "viewed once or replayed never gets it, even with Keep in chat on.")));
+                        L10n.t("Adds Save to the menu you get by holding a photo or video in a chat.")));
+                downloads.addPreference(toggle(context, Settings.SAVE_DM_MEDIA_NON_EPHEMERAL_ONLY,
+                        L10n.t("Only save non-ephemeral chat media"),
+                        L10n.t("Keeps Save off view-once and replayable photos and videos in chats. Off by default "
+                                + "so Save shows on all received chat photos and videos.")));
             }
             if (build.contains(PatchFamily.REEL_DOWNLOAD) || build.contains(PatchFamily.VIDEO_DOWNLOAD)) {
                 downloads.addPreference(toggle(context, Settings.OPEN_IN_PLAYER, L10n.t("Open in another player"),

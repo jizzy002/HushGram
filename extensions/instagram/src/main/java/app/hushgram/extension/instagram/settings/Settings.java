@@ -4411,12 +4411,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_download_voice_messages", FALSE);
 
     /**
-     * A plain photo or video's menu in a chat gets Save
-     * ({@link app.hushgram.extension.instagram.download.DmMediaSave}). One sent to be viewed once
-     * or replayed never gets it, whatever this or any other switch says. Off to start.
+     * A photo or video's menu in a chat gets Save
+     * ({@link app.hushgram.extension.instagram.download.DmMediaSave}). Applies to all chat photos
+     * and videos (plain, keep-in-chat, replayable, and view-once) by default, unless limited via
+     * {@link #SAVE_DM_MEDIA_NON_EPHEMERAL_ONLY}. On to start.
      */
     public static final BooleanSetting SAVE_DM_MEDIA =
-            new BooleanSetting("hushgram_save_dm_media", FALSE);
+            new BooleanSetting("hushgram_save_dm_media", TRUE);
+
+    /**
+     * Limits Save in a chat photo or video's menu to non-ephemeral media (plain photos/videos and
+     * permanent visual media), hiding Save on view-once and replayable media while on
+     * ({@link app.hushgram.extension.instagram.download.DmMediaSave}). Off to start, so Save shows
+     * on all chat photos and videos including keep-in-chat, replayable, and view-once media.
+     */
+    public static final BooleanSetting SAVE_DM_MEDIA_NON_EPHEMERAL_ONLY =
+            new BooleanSetting("hushgram_save_dm_media_non_ephemeral_only", FALSE, parent(SAVE_DM_MEDIA));
 
     /**
      * Feed's action rows leave out the Comment button and the comment count

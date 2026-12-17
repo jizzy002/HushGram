@@ -3752,8 +3752,12 @@ That's their oldest reel	Itu reel terlama mereka
 Stopped there, that took too long	Berhenti di sini, terlalu lama
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Simpan foto dan video chat
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
-Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Menambahkan Simpan ke menu yang muncul saat Anda menahan foto atau video di chat. Yang dikirim sekali lihat atau bisa diputar ulang tidak pernah mendapatkannya, meski Simpan di chat aktif.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040).
+Adds Save to the menu you get by holding a photo or video in a chat.	Menambahkan Simpan ke menu yang muncul saat menahan foto atau video di chat.
+# context: Downloads settings: the non-ephemeral safety switch title under Save chat photos and videos (PR #1040).
+Only save non-ephemeral chat media	Hanya simpan media chat non-sementara
+# context: Downloads settings: the help line of the non-ephemeral safety switch (PR #1040).
+Keeps Save off view-once and replayable photos and videos in chats. Off by default so Save shows on all received chat photos and videos.	Menyembunyikan Simpan pada foto dan video sekali lihat serta yang dapat diputar ulang di chat. Nonaktif secara bawaan agar Simpan tampil pada semua foto dan video chat yang diterima.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Pertahankan bilah tab di reel dari Pencarian
 # context: Reels settings: switch description

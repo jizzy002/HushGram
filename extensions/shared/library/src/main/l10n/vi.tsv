@@ -3667,8 +3667,12 @@ That's their oldest reel	Đó là reel cũ nhất của họ
 Stopped there, that took too long	Đã dừng ở đây vì mất quá lâu
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Lưu ảnh và video trong đoạn chat
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
-Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Thêm Lưu vào menu hiện khi bạn nhấn giữ ảnh hoặc video trong cuộc trò chuyện. Ảnh hoặc video gửi dạng xem một lần hoặc xem lại được thì không bao giờ có mục này, kể cả khi bật Giữ trong cuộc trò chuyện.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040).
+Adds Save to the menu you get by holding a photo or video in a chat.	Thêm tùy chọn Lưu vào menu hiện ra khi nhấn giữ ảnh hoặc video trong đoạn chat.
+# context: Downloads settings: the non-ephemeral safety switch title under Save chat photos and videos (PR #1040).
+Only save non-ephemeral chat media	Chỉ lưu phương tiện không tự hủy trong đoạn chat
+# context: Downloads settings: the help line of the non-ephemeral safety switch (PR #1040).
+Keeps Save off view-once and replayable photos and videos in chats. Off by default so Save shows on all received chat photos and videos.	Ẩn Lưu đối với ảnh và video xem một lần hoặc phát lại được trong đoạn chat. Mặc định tắt để hiển thị Lưu cho mọi ảnh và video nhận được trong đoạn chat.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Giữ thanh tab ở reel từ Tìm kiếm
 # context: Reels settings: switch description

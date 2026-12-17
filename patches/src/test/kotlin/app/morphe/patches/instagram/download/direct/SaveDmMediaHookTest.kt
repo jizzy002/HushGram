@@ -42,9 +42,8 @@ import org.junit.Test
 
 /**
  * Save chat photos and videos: the extension holds its offer hook and bridge stubs, the patch
- * fills the plain-media and visual-media bridges from Instagram's parser, and missing anchors fail
- * before anything changes. No view mode is read: a view mode can't tell a photo sent to be viewed
- * once from one Keep in chat kept.
+ * fills the plain-media, visual-media and view-mode bridges from Instagram's parsers, and missing
+ * anchors fail before anything changes.
  */
 class SaveDmMediaHookTest {
     @Test
@@ -56,10 +55,10 @@ class SaveDmMediaHookTest {
             OFFER_DM_MEDIA,
             "$DM_MEDIA_SAVE->hasPlainMedia(Ljava/lang/Object;)Z",
             "$DM_MEDIA_SAVE->visualMedia(Ljava/lang/Object;)Ljava/lang/Object;",
+            "$DM_MEDIA_SAVE->visualViewMode(Ljava/lang/Object;)Ljava/lang/String;",
         )) {
             assertTrue("$method is not in the extension: $declared", method in declared)
         }
-        assertTrue("the extension still reads a view mode: $declared", declared.none { "ViewMode" in it })
     }
 
     @Test
@@ -76,6 +75,13 @@ class SaveDmMediaHookTest {
         assertEquals(
             listOf("$MESSAGE->visual:$VISUAL_MEDIA", "$MESSAGE->item:$VISUAL_MEDIA"),
             visual.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.referenceText() },
+        )
+
+        val viewMode = context.method(DM_MEDIA_SAVE, "visualViewMode").instructions()
+        assertTrue(viewMode.any { it.opcode == Opcode.INSTANCE_OF && it.referenceText() == VISUAL_MEDIA })
+        assertEquals(
+            listOf("$VISUAL_MEDIA->viewMode:Ljava/lang/String;"),
+            viewMode.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.referenceText() },
         )
     }
 
@@ -138,6 +144,8 @@ class SaveDmMediaHookTest {
                     context.method(DM_MEDIA_SAVE, "hasPlainMedia").instructions().any { it.opcode == Opcode.IGET_OBJECT })
                 assertTrue("${bundle.name}: visualMedia patched",
                     context.method(DM_MEDIA_SAVE, "visualMedia").instructions().any { it.opcode == Opcode.IGET_OBJECT })
+                assertTrue("${bundle.name}: visualViewMode patched",
+                    context.method(DM_MEDIA_SAVE, "visualViewMode").instructions().any { it.opcode == Opcode.IGET_OBJECT })
                 checked++
             }
         }

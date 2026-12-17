@@ -3752,8 +3752,12 @@ That's their oldest reel	Bu en eski reel'leri
 Stopped there, that took too long	Burada durdu, çok uzun sürdü
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Sohbet fotoğraf ve videolarını kaydet
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
-Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Bir sohbette fotoğrafa veya videoya basılı tuttuğunda açılan menüye Kaydet ekler. Tek seferlik veya tekrar oynatılabilir gönderilenlerde, Sohbette tut açık olsa bile hiç görünmez.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040).
+Adds Save to the menu you get by holding a photo or video in a chat.	Bir sohbette fotoğrafa veya videoya basılı tuttuğunuzda açılan menüye Kaydet seçeneğini ekler.
+# context: Downloads settings: the non-ephemeral safety switch title under Save chat photos and videos (PR #1040).
+Only save non-ephemeral chat media	Yalnızca kalıcı sohbet medyasını kaydet
+# context: Downloads settings: the help line of the non-ephemeral safety switch (PR #1040).
+Keeps Save off view-once and replayable photos and videos in chats. Off by default so Save shows on all received chat photos and videos.	Sohbetlerde bir kez görüntülenen ve tekrar oynatılabilen fotoğraf ve videolarda Kaydet seçeneğini gizler. Alınan tüm sohbet fotoğraf ve videolarında Kaydet seçeneğinin gösterilmesi için varsayılan olarak kapalıdır.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Arama reel'lerinde sekme çubuğunu koru
 # context: Reels settings: switch description

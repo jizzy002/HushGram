@@ -3752,8 +3752,12 @@ That's their oldest reel	Esse é o reel mais antigo
 Stopped there, that took too long	Parou aqui, estava demorando demais
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Salvar fotos e vídeos do chat
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
-Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Adiciona Salvar ao menu que aparece ao segurar uma foto ou um vídeo em um chat. Os enviados como visualização única ou reproduzíveis nunca recebem essa opção, nem com Manter na conversa ativado.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040).
+Adds Save to the menu you get by holding a photo or video in a chat.	Adiciona Salvar ao menu exibido ao manter pressionada uma foto ou um vídeo em um chat.
+# context: Downloads settings: the non-ephemeral safety switch title under Save chat photos and videos (PR #1040).
+Only save non-ephemeral chat media	Salvar apenas mídia não efêmera do chat
+# context: Downloads settings: the help line of the non-ephemeral safety switch (PR #1040).
+Keeps Save off view-once and replayable photos and videos in chats. Off by default so Save shows on all received chat photos and videos.	Mantém Salvar oculto em fotos e vídeos de visualização única ou reproduzíveis nos chats. Desativado por padrão para mostrar Salvar em todas as fotos e vídeos recebidos no chat.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Manter a barra de abas nos reels da Pesquisa
 # context: Reels settings: switch description

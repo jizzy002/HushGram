@@ -3752,8 +3752,12 @@ That's their oldest reel	È il loro reel più vecchio
 Stopped there, that took too long	Fermato qui, ci voleva troppo
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Salva foto e video della chat
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
-Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Aggiunge Salva al menu che ottieni tenendo premuto una foto o un video in una chat. Quelli inviati a visualizzazione singola o rivedibili non lo hanno mai, nemmeno con Mantieni nella chat attivo.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040).
+Adds Save to the menu you get by holding a photo or video in a chat.	Aggiunge Salva al menu che appare tenendo premuto su una foto o un video in una chat.
+# context: Downloads settings: the non-ephemeral safety switch title under Save chat photos and videos (PR #1040).
+Only save non-ephemeral chat media	Salva solo contenuti della chat non effimeri
+# context: Downloads settings: the help line of the non-ephemeral safety switch (PR #1040).
+Keeps Save off view-once and replayable photos and videos in chats. Off by default so Save shows on all received chat photos and videos.	Nasconde Salva per foto e video visualizzabili una sola volta o riproducibili nelle chat. Disattivato per impostazione predefinita per mostrare Salva su tutte le foto e i video ricevuti nella chat.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Mantieni la barra delle schede sui reel della Ricerca
 # context: Reels settings: switch description

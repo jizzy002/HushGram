@@ -3752,8 +3752,12 @@ That's their oldest reel	Das ist ihr ältestes Reel
 Stopped there, that took too long	Hier angehalten, das dauerte zu lange
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Chat-Fotos und -Videos speichern
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
-Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Fügt dem Menü, das beim Gedrückthalten eines Fotos oder Videos in einem Chat erscheint, Speichern hinzu. Eines, das einmal ansehbar oder wiederholbar gesendet wurde, bekommt es nie, auch nicht mit „Im Chat behalten“.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040).
+Adds Save to the menu you get by holding a photo or video in a chat.	Fügt „Speichern“ zum Menü hinzu, das beim Gedrückthalten eines Fotos oder Videos in einem Chat erscheint.
+# context: Downloads settings: the non-ephemeral safety switch title under Save chat photos and videos (PR #1040).
+Only save non-ephemeral chat media	Nur nicht-flüchtige Chat-Medien speichern
+# context: Downloads settings: the help line of the non-ephemeral safety switch (PR #1040).
+Keeps Save off view-once and replayable photos and videos in chats. Off by default so Save shows on all received chat photos and videos.	Blendet Speichern bei einmal ansehbaren und erneut abspielbaren Fotos und Videos in Chats aus. Standardmäßig deaktiviert, damit Speichern bei allen empfangenen Chat-Fotos und -Videos angezeigt wird.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Tab-Leiste bei Reels aus der Suche behalten
 # context: Reels settings: switch description
