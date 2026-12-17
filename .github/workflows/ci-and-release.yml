@@ -72,7 +72,6 @@ jobs:
         run: |
           python3 scripts/gen-l10n.py
           git diff --exit-code extensions/shared/library/src/main/java/app/hushgram/extension/shared/L10nTranslations.java
-          python3 scripts/test-l10n.py
 
       - name: Run shared library and L10n catalog tests
         run: ./gradlew :extensions:shared:library:test
