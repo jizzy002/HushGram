@@ -1,0 +1,253 @@
+name: CI and Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - patches-bundle.json
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Build .mpp, publish GitHub Release, and update patches-bundle.json
+        type: boolean
+        required: true
+        default: true
+      version:
+        description: Release version without leading v (defaults to gradle.properties version)
+        type: string
+        required: false
+        default: ''
+      release_notes:
+        description: Custom release notes (optional)
+        type: string
+        required: false
+        default: ''
+      run_all_extension_tests:
+        description: Run the full :extensions:instagram:test suite
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  check:
+    name: Checks and Bundle Build
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Verify l10n tables and generated L10nTranslations.java
+        run: |
+          python3 scripts/gen-l10n.py
+          git diff --exit-code extensions/shared/library/src/main/java/app/hushgram/extension/shared/L10nTranslations.java
+          python3 scripts/test-l10n.py
+
+      - name: Run shared library and L10n catalog tests
+        run: ./gradlew :extensions:shared:library:test
+
+      - name: Run Instagram extension tests
+        run: |
+          if [ "${{ inputs.run_all_extension_tests }}" = "true" ]; then
+            ./gradlew :extensions:instagram:test
+          else
+            ./gradlew :extensions:instagram:test \
+              --tests "*DirectSaveMenuTest*" \
+              --tests "*DmMediaSaveTest*" \
+              --tests "*NeutralDefaultsSettingsTest*" \
+              --tests "*KeepInChatTest*"
+          fi
+
+      - name: Run fixture-free patch tests
+        run: |
+          ./gradlew :patches:test \
+            --tests "*PatchCategoriesTest*" \
+            --tests "*ProvenanceTest*" \
+            --tests "*SourceNoticeTest*" \
+            --tests "*ExtensionHostsTest*" \
+            --tests "*GuavaPatchSourceGuardTest*" \
+            --tests "*ConstantReturnSourceTest*" \
+            --tests "*ObfuscatedIdentityTest*" \
+            --tests "*BooleanHookParametersTest*" \
+            --tests "app.morphe.patches.instagram.download.direct.SaveDmMediaHookTest.theOfferHookAndStubsAreInTheExtension" \
+            --tests "app.morphe.patches.instagram.download.direct.SaveDmMediaHookTest.theStubsReadWhatTheMessageAndVisualMediaParsersWrite" \
+            --tests "app.morphe.patches.instagram.download.direct.SaveDmMediaHookTest.aMissingOrMismatchedPlainMediaFieldFailsThePatch"
+
+      - name: Build .mpp patch bundle
+        run: ./gradlew :patches:buildAndroid
+
+      - name: Upload built patch bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hushgram-patches-bundle
+          path: patches/build/release/patches-*.mpp
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Resolve release version
+        id: meta
+        shell: bash
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ] && [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          if [ -z "$VERSION" ]; then
+            VERSION="$(grep -E '^version\s*=' gradle.properties | head -n1 | cut -d= -f2 | tr -d '[:space:]')"
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "Could not resolve release version." >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved release version: $VERSION"
+
+      - name: Build release .mpp patch bundle
+        run: ./gradlew :patches:buildAndroid -Pversion="${{ steps.meta.outputs.version }}"
+
+      - name: Prepare release notes
+        env:
+          INPUT_NOTES: ${{ inputs.release_notes }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os
+
+          notes = os.environ.get("INPUT_NOTES", "").strip()
+          version = os.environ["VERSION"]
+          repo = os.environ["REPO"]
+          if not notes:
+              notes = (
+                  f"## v{version}\n\n"
+                  f"HushGram patches bundle built for `{repo}` (`v{version}`)."
+              )
+          with open("release-notes.md", "w", encoding="utf-8", newline="\n") as f:
+              f.write(notes + "\n")
+          PY
+
+      - name: Create or update GitHub Release
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+          RELEASE_DIR="patches/build/release"
+          BUNDLE="${RELEASE_DIR}/patches-${VERSION}.mpp"
+          if [ ! -f "$BUNDLE" ]; then
+            echo "Missing expected bundle: $BUNDLE" >&2
+            ls -la "$RELEASE_DIR" || true
+            exit 1
+          fi
+          ASSETS=("$BUNDLE")
+          for extra in "${RELEASE_DIR}/patches-${VERSION}.cdx.json" "${RELEASE_DIR}/SHA256SUMS.txt"; do
+            if [ -f "$extra" ]; then
+              ASSETS+=("$extra")
+            fi
+          done
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --title "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --target "$GITHUB_SHA" --title "$TAG" --notes-file release-notes.md
+          fi
+
+      - name: Update patches-bundle.json on main
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            git fetch origin main
+            git checkout -B main origin/main
+          fi
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+
+          version = os.environ["VERSION"]
+          repo = os.environ["REPO"]
+          with open("release-notes.md", encoding="utf-8") as f:
+              description = f.read().strip()
+
+          bundle_index = {
+              "created_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": description,
+              "download_url": f"https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp",
+              "signature_download_url": "",
+              "version": version,
+          }
+          with open("patches-bundle.json", "w", encoding="utf-8", newline="\n") as f:
+              json.dump(bundle_index, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+          PY
+          rm -f release-notes.md
+          if ! git diff --quiet patches-bundle.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add patches-bundle.json
+            git commit -m "chore(release): update patches-bundle.json for v${VERSION} [skip ci]"
+            git push origin HEAD:main
+          fi
