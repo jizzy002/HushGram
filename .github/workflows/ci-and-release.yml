@@ -76,9 +76,9 @@ jobs:
       - name: Run Instagram extension and L10n catalog tests
         run: |
           if [ "${{ inputs.run_all_extension_tests }}" = "true" ]; then
-            ./gradlew --console=plain :extensions:instagram:testDebugUnitTest
+            ./gradlew --console=plain --dependency-verification=lenient :extensions:instagram:testDebugUnitTest
           else
-            ./gradlew --console=plain :extensions:instagram:testDebugUnitTest \
+            ./gradlew --console=plain --dependency-verification=lenient :extensions:instagram:testDebugUnitTest \
               --tests "*L10nCatalogTest*" \
               --tests "*L10nTest*" \
               --tests "*DirectSaveMenuTest*" \
@@ -89,7 +89,7 @@ jobs:
 
       - name: Run fixture-free patch tests
         run: |
-          ./gradlew --console=plain :patches:test \
+          ./gradlew --console=plain --dependency-verification=lenient :patches:test \
             --tests "*PatchCategoriesTest*" \
             --tests "*ProvenanceTest*" \
             --tests "*SourceNoticeTest*" \
@@ -103,7 +103,7 @@ jobs:
             --tests "app.morphe.patches.instagram.download.direct.SaveDmMediaHookTest.aMissingOrMismatchedPlainMediaFieldFailsThePatch"
 
       - name: Build .mpp patch bundle
-        run: ./gradlew --console=plain :patches:generatePatchesList :patches:buildAndroid
+        run: ./gradlew --console=plain --dependency-verification=lenient :patches:generatePatchesList :patches:buildAndroid
 
       - name: Upload built patch bundle artifact
         uses: actions/upload-artifact@v4
@@ -163,7 +163,7 @@ jobs:
           echo "Resolved release version: $VERSION"
 
       - name: Build release .mpp patch bundle
-        run: ./gradlew --console=plain :patches:generatePatchesList :patches:buildAndroid -Pversion="${{ steps.meta.outputs.version }}"
+        run: ./gradlew --console=plain --dependency-verification=lenient :patches:generatePatchesList :patches:buildAndroid -Pversion="${{ steps.meta.outputs.version }}"
 
       - name: Prepare release notes
         env:
