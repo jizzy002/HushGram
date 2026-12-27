@@ -70,22 +70,40 @@ class StoriesPriorityHookTest {
 
                     val store = context.mutableClassDefBy(tray.store)
                     for (site in tray.sites) {
-                        val code = store.methods.single {
+                        val lister = store.methods.single {
                             it.name == site.lister && it.parameterTypes.map(Any::toString) == site.parameters
-                        }.code().filter { it.opcode != Opcode.NOP }
+                        }
+                        val code = lister.code().filter { it.opcode != Opcode.NOP }
+                        // 460's list for the feed's stories unit says it returns an ArrayList, so each answer is cast there.
+                        val taken = listOf(Opcode.MOVE_RESULT_OBJECT) +
+                            if (lister.returnType == "Ljava/util/ArrayList;") listOf(Opcode.CHECK_CAST) else emptyList()
                         val returning = code.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
                         // The monitor-exit right before the return: 454's lister lets go of the store earlier on another path too.
                         val exit = code.subList(0, returning).indexOfLast { it.opcode == Opcode.MONITOR_EXIT }
                         val expected = (if (sort) listOf(TRAY_ORDER) else emptyList()) + PRIORITY_ORDER
-                        val hooks = code.subList(exit + 1, returning).chunked(2)
+                        val hooks = code.subList(exit + 1, returning).chunked(1 + taken.size)
                         assertEquals("$at ${site.lister}: the hooks between the monitor-exit and the return",
                             expected, hooks.map { it[0].referenceText() })
                         assertTrue("$at ${site.lister}: each answer is taken back",
-                            hooks.all { it[1].opcode == Opcode.MOVE_RESULT_OBJECT })
+                            hooks.all { hook -> hook.drop(1).map { it.opcode } == taken })
                     }
-                    assertEquals("$at: priority calls", 2, context.calls(PRIORITY_ORDER))
+                    // #1271: the row's controller drawing from the store's own copy gets the same hooks, in the same order.
+                    assertEquals("$at: the controller's reads of the store's copy", 2, tray.reads.size)
+                    for (read in tray.reads) {
+                        val code = context.mutableClassDefBy(read.owner).methods.single {
+                            it.name == read.method && it.parameterTypes.map(Any::toString) == read.parameters
+                        }.code()
+                        val expected = (if (sort) listOf(TRAY_ORDER) else emptyList()) + PRIORITY_ORDER
+                        val hooks = code.subList(read.at + 2, read.at + 2 + 3 * expected.size).chunked(3)
+                        assertEquals("$at ${read.method}: the hooks right after the read", expected, hooks.map { it[0].referenceText() })
+                        assertTrue("$at ${read.method}: each answer is taken back as an ArrayList", hooks.all { hook ->
+                            hook.drop(1).map { it.opcode } == listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST) &&
+                                hook[2].referenceText() == "Ljava/util/ArrayList;"
+                        })
+                    }
+                    assertEquals("$at: priority calls", 2 + tray.reads.size, context.calls(PRIORITY_ORDER))
                     assertEquals("$at: only the tray's own hook hears of a tray response", if (variant == "priority alone") 0 else 1, context.calls(TRAY_RESPONDED))
-                    assertEquals("$at: sort calls", if (sort) 2 else 0, context.calls(TRAY_ORDER))
+                    assertEquals("$at: sort calls", if (sort) 2 + tray.reads.size else 0, context.calls(TRAY_ORDER))
 
                     val references = context.mutableClassDefBy(STORY_PRIORITY).methods.filter { it.name == "seen" || it.name == "username" }
                         .flatMap { it.code() }.mapNotNull { it.referenceText() }
@@ -117,8 +135,8 @@ class StoriesPriorityHookTest {
         }
         val trimmed = PatchContexts.of(classes)
         val refused = assertThrows(PatchException::class.java) {
-            val rings = trimmed.findStoryRings()
-            trimmed.findStoryTray(rings.reelClass, STORY_PRIORITY, PRIORITY_ORDER)
+            val rings = findStoryRings()
+            findStoryTray(rings.reelClass, STORY_PRIORITY, PRIORITY_ORDER)
         }
         assertTrue("refused for the User: ${refused.message}", refused.message.orEmpty().let { "User model" in it || "owner getter" in it })
         assertEquals("a refusal must not hook a list", 0, trimmed.calls(PRIORITY_ORDER))
@@ -128,7 +146,7 @@ class StoriesPriorityHookTest {
         (trayClasses(bundle) + ExtensionDex.classDef(STORY_PRIORITY) + userModel(bundle)).map { ImmutableClassDef.of(it) }.distinctBy { it.type }
 
     private fun userModel(bundle: File): List<ClassDef> =
-        app.morphe.patches.instagram.FixtureDex.classes(bundle, setOf(app.morphe.patches.instagram.FixtureDex.models(bundle).user)).values.toList()
+        app.morphe.patches.instagram.FixtureDex.models(bundle).let { app.morphe.patches.instagram.FixtureDex.classes(bundle, it.holders + it.user).values.toList() }
 
     private fun BytecodePatchContext.sort() {
         val rings = findStoryRings()

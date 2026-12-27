@@ -10,12 +10,13 @@ package app.morphe.patches.instagram.download.direct
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.direct.keep.MEDIA_ITEM_KEY
+import app.morphe.patches.instagram.direct.keep.PICTURE_KEY
 import app.morphe.patches.instagram.direct.keep.SENT_BY_VIEWER
 import app.morphe.patches.instagram.direct.keep.VIEW_MODE
 import app.morphe.patches.instagram.direct.keep.VISUAL_MEDIA_KEY
@@ -42,8 +43,9 @@ import org.junit.Test
 
 /**
  * Save chat photos and videos: the extension holds its offer hook and bridge stubs, the patch
- * fills the plain-media, visual-media and view-mode bridges from Instagram's parsers, and missing
- * anchors fail before anything changes.
+ * fills the plain-media and visual-media bridges from Instagram's parser, and missing anchors fail
+ * before anything changes. No view mode is read: a view mode can't tell a photo sent to be viewed
+ * once from one Keep in chat kept.
  */
 class SaveDmMediaHookTest {
     @Test
@@ -55,16 +57,19 @@ class SaveDmMediaHookTest {
             OFFER_DM_MEDIA,
             "$DM_MEDIA_SAVE->hasPlainMedia(Ljava/lang/Object;)Z",
             "$DM_MEDIA_SAVE->visualMedia(Ljava/lang/Object;)Ljava/lang/Object;",
-            "$DM_MEDIA_SAVE->visualViewMode(Ljava/lang/Object;)Ljava/lang/String;",
+            "$DM_MEDIA_SAVE->plainMedia(Ljava/lang/Object;)Ljava/lang/Object;",
+            "$DM_MEDIA_SAVE->visualMediaPicture(Ljava/lang/Object;)Ljava/lang/Object;",
+            "$DM_MEDIA_SAVE->save(Landroid/content/Context;Ljava/lang/Object;)Z",
         )) {
             assertTrue("$method is not in the extension: $declared", method in declared)
         }
+        assertTrue("the extension still reads a view mode: $declared", declared.none { "ViewMode" in it })
     }
 
     @Test
     fun theStubsReadWhatTheMessageAndVisualMediaParsersWrite() {
         val context = context()
-        context.applyDmMediaReads(context.findDmMediaReads())
+        applyDmMediaReads(findDmMediaReads())
 
         val hasPlain = context.method(DM_MEDIA_SAVE, "hasPlainMedia").instructions()
         assertTrue(hasPlain.any { it.opcode == Opcode.INSTANCE_OF && it.referenceText() == MESSAGE })
@@ -77,21 +82,25 @@ class SaveDmMediaHookTest {
             visual.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.referenceText() },
         )
 
-        val viewMode = context.method(DM_MEDIA_SAVE, "visualViewMode").instructions()
-        assertTrue(viewMode.any { it.opcode == Opcode.INSTANCE_OF && it.referenceText() == VISUAL_MEDIA })
-        assertEquals(
-            listOf("$VISUAL_MEDIA->viewMode:Ljava/lang/String;"),
-            viewMode.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.referenceText() },
-        )
+        // The photo or video itself, which a chat folder's save fetches (#1264).
+        val plain = context.method(DM_MEDIA_SAVE, "plainMedia").instructions()
+        assertTrue(plain.any { it.opcode == Opcode.INSTANCE_OF && it.referenceText() == MESSAGE })
+        assertEquals(listOf("$MESSAGE->media:$MEDIA"), plain.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.referenceText() })
+        assertEquals(Opcode.RETURN_OBJECT, plain.last().opcode)
+
+        val visualPicture = context.method(DM_MEDIA_SAVE, "visualMediaPicture").instructions()
+        assertTrue(visualPicture.any { it.opcode == Opcode.INSTANCE_OF && it.referenceText() == VISUAL_MEDIA })
+        assertEquals(listOf("$VISUAL_MEDIA->media:$MEDIA"), visualPicture.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.referenceText() })
+        assertEquals(Opcode.RETURN_OBJECT, visualPicture.last().opcode)
     }
 
     @Test
     fun aMissingOrMismatchedPlainMediaFieldFailsThePatch() {
         refuses("doesn't load \"media\" once") {
-            context(includePlainMedia = false).findDmMediaReads()
+            context(includePlainMedia = false).let { _ -> findDmMediaReads() }
         }
         refuses("isn't $MEDIA") {
-            context(plainMediaType = "Ljava/lang/String;").findDmMediaReads()
+            context(plainMediaType = "Ljava/lang/String;").let { _ -> findDmMediaReads() }
         }
     }
 
@@ -117,7 +126,7 @@ class SaveDmMediaHookTest {
                 val held = FixtureDex.withStringPools(bundle, holding + FixtureDex.classes(bundle, actions).values).distinctBy { it.type }
                 val dmExtension = ExtensionDex.classDef(DM_MEDIA_SAVE)
                 val menuExtension = ExtensionDex.classDef(DIRECT_SAVE_MENU)
-                val (messageType, flag) = PatchContexts.of(held + dmExtension + menuExtension).findSaveFlag()
+                val (messageType, flag) = PatchContexts.of(held + dmExtension + menuExtension).let { _ -> findSaveFlag() }
                 val model = flag.definingClass
                 val builders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == model } }) { method ->
                     method.instructions().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as TypeReference).type == model }
@@ -128,10 +137,10 @@ class SaveDmMediaHookTest {
                 val extra = FixtureDex.classes(bundle, (builders + model + ancestors).toSet()).values
                 val context = PatchContexts.of((held + extra).distinctBy { it.type } + dmExtension + menuExtension)
 
-                val reads = context.findDmMediaReads()
-                context.hookDirectSaveMenu()
-                context.hookDirectSaveMenu() // Idempotent when both voice and DM media patches run.
-                context.applyDmMediaReads(reads)
+                val reads = findDmMediaReads()
+                hookDirectSaveMenu()
+                hookDirectSaveMenu() // Idempotent when both voice and DM media patches run.
+                applyDmMediaReads(reads)
 
                 val hookedCount = builders.sumOf { builderType ->
                     context.mutableClassDefBy(builderType).methods.sumOf { m ->
@@ -144,8 +153,6 @@ class SaveDmMediaHookTest {
                     context.method(DM_MEDIA_SAVE, "hasPlainMedia").instructions().any { it.opcode == Opcode.IGET_OBJECT })
                 assertTrue("${bundle.name}: visualMedia patched",
                     context.method(DM_MEDIA_SAVE, "visualMedia").instructions().any { it.opcode == Opcode.IGET_OBJECT })
-                assertTrue("${bundle.name}: visualViewMode patched",
-                    context.method(DM_MEDIA_SAVE, "visualViewMode").instructions().any { it.opcode == Opcode.IGET_OBJECT })
                 checked++
             }
         }
@@ -229,6 +236,10 @@ class SaveDmMediaHookTest {
                 new-instance v2, $VISUAL_MEDIA
                 invoke-direct { v2 }, $VISUAL_MEDIA-><init>()V
                 iput-object v1, v2, $VISUAL_MEDIA->viewMode:Ljava/lang/String;
+                const-string v0, "$PICTURE_KEY"
+                invoke-virtual { p1 }, $READER->obj()Ljava/lang/Object;
+                move-result-object v1
+                iput-object v1, v2, $VISUAL_MEDIA->media:$MEDIA
                 return-object v2
             """
             return ImmutableClassDef(
@@ -290,7 +301,7 @@ class SaveDmMediaHookTest {
                     null,
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+            ).apply { addInstructions(0, body.trimIndent()) }
             return ImmutableMethod.of(mutable)
         }
     }
